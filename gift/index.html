@@ -7,106 +7,396 @@
 <title>给你的 2027</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100dvh;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#2b1b4d 0%,#141033 45%,#070714 100%);color:#fff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#sky{position:fixed;inset:0;width:100%;height:100%}
-.wrap{position:relative;z-index:2;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 22px;gap:14px}
-.small{letter-spacing:.35em;font-size:12px;color:#ffd9a0;text-indent:.35em}
-h1{font-size:clamp(30px,9vw,52px);font-weight:700;line-height:1.25;text-shadow:0 4px 30px rgba(255,170,90,.45)}
-h1 .name{color:#ffb7c9}
-.count{display:flex;gap:10px;margin-top:6px}
-.count div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);border-radius:14px;padding:10px 0;width:64px}
-.count b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
-.count span{font-size:11px;color:#cfc8ff;letter-spacing:.2em}
-.card{max-width:340px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:18px 20px;line-height:1.9;font-size:15px;color:#f3efff;backdrop-filter:blur(8px)}
-.btn{margin-top:4px;border:0;cursor:pointer;background:linear-gradient(135deg,#ff8fab,#ffb35c);color:#3a1020;font-weight:700;font-size:16px;padding:13px 34px;border-radius:999px;box-shadow:0 10px 30px rgba(255,143,171,.4)}
-.btn:active{transform:scale(.97)}
-.hint{font-size:12px;color:#a99fd6}
-#gate{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(120% 90% at 50% 0%,#2b1b4d,#070714 75%);padding:24px;text-align:center}
-#gate input{width:200px;text-align:center;font-size:20px;letter-spacing:.4em;text-indent:.4em;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;outline:none}
-#gate .err{color:#ff9db1;font-size:13px;min-height:18px}
+:root{--gold:#ffd9a0;--pink:#ffb7c9;--ink:#f7f2ff}
+html,body{height:100%}
+body{overflow:hidden;background:#070714;color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.serif{font-family:"Songti SC","STSong","SimSun",serif}
+.small{letter-spacing:.42em;text-indent:.42em;font-size:11px;color:var(--gold)}
 .hidden{display:none!important}
+.btn{border:0;cursor:pointer;background:linear-gradient(135deg,#ff8fab,#ffb35c);color:#3a1020;font-weight:700;font-size:15px;padding:13px 32px;border-radius:999px;box-shadow:0 10px 30px rgba(255,143,171,.42)}
+.btn:active{transform:scale(.97)}
+.hint{font-size:12px;color:rgba(230,222,255,.82);line-height:1.7;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.glass{background:rgba(16,12,40,.42);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);border-radius:18px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+
+/* 口令门 */
+#gate{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:26px;text-align:center;background:linear-gradient(rgba(7,7,24,.55),rgba(7,7,24,.82)),url(assets/bg-fireworks.jpg) center/cover}
+#gate h1{font-size:34px;text-shadow:0 4px 30px rgba(0,0,0,.7)}
+#gate input{width:210px;text-align:center;font-size:21px;letter-spacing:.42em;text-indent:.42em;padding:13px;border-radius:15px;border:1px solid rgba(255,255,255,.4);background:rgba(10,8,32,.55);color:#fff;outline:none;backdrop-filter:blur(8px)}
+.err{color:#ff9db1;font-size:13px;min-height:18px}
+.shake{animation:shake .4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+/* 信封 */
+#cover{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:26px;text-align:center;background:linear-gradient(rgba(7,7,24,.35),rgba(7,7,24,.78)),url(assets/bg-fireworks.jpg) center/cover;transition:opacity .7s}
+#cover.gone{opacity:0;pointer-events:none}
+.envelope{position:relative;width:min(320px,84vw);aspect-ratio:1.55;cursor:pointer;filter:drop-shadow(0 24px 44px rgba(0,0,0,.55));animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.env-body{position:absolute;inset:0;border-radius:14px;background:linear-gradient(160deg,#fdf6ec,#f3e2c8)}
+.env-flap{position:absolute;left:0;right:0;top:0;height:56%;background:linear-gradient(180deg,#f8ead2,#ecd7b4);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:14px 14px 0 0;transform-origin:top;transition:transform .8s cubic-bezier(.4,0,.2,1);z-index:3}
+.envelope.open .env-flap{transform:rotateX(178deg)}
+.env-letter{position:absolute;left:5%;right:5%;top:7%;bottom:6%;background:#fffdf8;border-radius:10px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#7a5a3a;transition:transform .9s .25s cubic-bezier(.4,0,.2,1);box-shadow:0 4px 18px rgba(122,90,58,.18)}
+.envelope.open .env-letter{transform:translateY(-46%)}
+.env-letter .to{font-size:21px;font-weight:700;color:#5c4033}
+.env-letter .from{font-size:13px;color:#a07c55}
+.seal{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:4;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#e56b7f,#b03048 70%);display:flex;align-items:center;justify-content:center;color:#ffe9ec;font-size:22px;box-shadow:0 6px 16px rgba(176,48,72,.45);transition:opacity .4s}
+.envelope.open .seal{opacity:0}
+
+/* 多页章节 */
+#pages{position:fixed;inset:0;z-index:2}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:56px 22px 108px;text-align:center;opacity:0;pointer-events:none;transform:translateX(46px) scale(.985);transition:opacity .65s ease,transform .65s cubic-bezier(.22,.8,.3,1);overflow-y:auto;background-size:cover;background-position:center}
+.page.active{opacity:1;pointer-events:auto;transform:none}
+.page.before{transform:translateX(-46px) scale(.985)}
+.page .inner{max-width:460px;width:100%;display:flex;flex-direction:column;align-items:center;gap:19px;margin:auto}
+.chapter{font-size:11px;letter-spacing:.5em;text-indent:.5em;color:var(--gold);text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.page h2{font-size:clamp(30px,8.6vw,44px);line-height:1.32;text-shadow:0 4px 34px rgba(0,0,0,.65)}
+.page h2 .name{color:var(--pink)}
+/* 第一章 星夜 */
+#p1{background-image:linear-gradient(rgba(10,8,36,.28),rgba(7,7,24,.72)),url(assets/bg-fireworks.jpg)}
+.count{display:flex;gap:9px}
+.count div{padding:11px 0;width:64px}
+.count b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.count span{font-size:11px;color:#cfc8ff;letter-spacing:.22em}
+.days{font-size:14px}.days b{color:var(--gold);font-size:19px}
+/* 第二章 时光轴 · 雪夜蓝金 */
+#p2{background-image:linear-gradient(rgba(4,18,34,.52),rgba(4,14,28,.82)),url(assets/bg-snow.jpg)}
+.timeline{width:100%;text-align:left;position:relative;padding-left:26px}
+.timeline:before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:linear-gradient(#ffd9a0,rgba(255,217,160,.15))}
+.tl-item{position:relative;padding:0 0 22px 14px}
+.tl-item:last-child{padding-bottom:2px}
+.tl-item:before{content:"";position:absolute;left:-25px;top:5px;width:12px;height:12px;border-radius:50%;background:#ffd9a0;box-shadow:0 0 14px #ffb35c}
+.tl-item .date{font-size:12px;letter-spacing:.24em;color:var(--gold)}
+.tl-item .t{font-size:17px;font-weight:700;margin:3px 0}
+.tl-item .d{font-size:13.5px;line-height:1.75;color:rgba(238,242,255,.9)}
+/* 第三章 照片 · 暖咖 */
+#p3{background-image:linear-gradient(rgba(38,20,8,.42),rgba(24,12,6,.8)),url(assets/bg-cafe.jpg)}
+.polaroid{width:min(292px,80vw);background:#fffdf8;color:#5c4033;border-radius:8px;padding:13px 13px 16px;box-shadow:0 22px 48px rgba(0,0,0,.55);transform:rotate(-2deg);transition:transform .45s;cursor:pointer}
+.polaroid.flip{transform:rotate(2deg) scale(1.02)}
+.polaroid .photo{aspect-ratio:1;border-radius:4px;overflow:hidden;background:#333}
+.polaroid .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.polaroid .cap{margin-top:12px;font-size:15px;line-height:1.6}
+.dots{display:flex;gap:7px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.dots i.on{background:var(--pink)}
+/* 第四章 心动翻卡 · 玫瑰 */
+#p4{background:radial-gradient(120% 90% at 50% 0%,#5c1f3d 0%,#33102e 52%,#150818 100%)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;width:100%}
+.flipcard{aspect-ratio:.72;perspective:700px;cursor:pointer}
+.flipcard .face{position:absolute;inset:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;backface-visibility:hidden;transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+.flipcard{position:relative}
+.flipcard .front{background:linear-gradient(160deg,rgba(255,183,201,.24),rgba(255,179,92,.14));border:1px solid rgba(255,217,160,.45);font-size:30px}
+.flipcard .front span{font-size:11px;letter-spacing:.3em;text-indent:.3em;color:var(--gold)}
+.flipcard .back{background:linear-gradient(165deg,#fff6ec,#ffe3d9);color:#6b3a44;transform:rotateY(180deg);font-size:13.5px;line-height:1.75}
+.flipcard.flipped .front{transform:rotateY(180deg)}
+.flipcard.flipped .back{transform:rotateY(0)}
+/* 第五章 情书 · 纸面 */
+#p5{background:linear-gradient(170deg,#f7ecd9,#efdcbc 60%,#e7cf9f);color:#5c4033}
+#p5 .chapter{color:#a07c55;text-shadow:none}
+#p5 h2{text-shadow:none;color:#5c4033}
+.letter{width:100%;padding:26px 24px;text-align:left;line-height:2.05;font-size:15.5px;white-space:pre-wrap;min-height:210px;background:rgba(255,253,248,.86);border:1px solid rgba(160,124,85,.3);border-radius:6px;box-shadow:0 18px 40px rgba(122,90,58,.25)}
+.letter .sign{text-align:right;color:#b03048;margin-top:8px}
+#p5 .hint{color:#8a6a4a;text-shadow:none}
+/* 第六章 许愿终章 · 晨光 */
+#p6{background-image:linear-gradient(rgba(30,16,44,.34),rgba(16,10,34,.74)),url(assets/bg-dawn.jpg)}
+.wishbox{width:100%;padding:22px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.wishbox input{width:100%;text-align:center;font-size:16px;padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.4);background:rgba(10,8,32,.5);color:#fff;outline:none}
+#wishCard{width:100%;padding:20px 18px;line-height:1.95;font-size:15px;background:linear-gradient(160deg,rgba(255,183,201,.22),rgba(255,217,160,.16));border:1px solid rgba(255,217,160,.5);border-radius:18px;backdrop-filter:blur(8px)}
+.ending{font-size:16px;line-height:1.9;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+
+/* 底部导航 */
+#nav{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;justify-content:center;gap:18px}
+#nav button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(14,10,38,.55);color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px)}
+#nav button:disabled{opacity:.32}
+#navDots{display:flex;gap:8px}
+#navDots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.32);transition:.3s}
+#navDots i.on{background:var(--gold);transform:scale(1.35)}
+#musicBtn{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:25;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,14,48,.55);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px)}
+#musicBtn.playing{animation:spin 5s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
 <canvas id="sky"></canvas>
+<button id="musicBtn" class="hidden" title="音乐">♪</button>
 
 <div id="gate">
   <div class="small">一份只给你看的礼物</div>
-  <h1>先输口令</h1>
-  <input id="pw" inputmode="numeric" maxlength="8" placeholder="····">
-  <button class="btn" onclick="openGate()">打开礼物</button>
+  <h1 class="serif">先输口令</h1>
+  <input id="pw" inputmode="numeric" maxlength="8" placeholder="····" autocomplete="off">
+  <button class="btn" id="gateBtn">打开礼物</button>
   <div class="err" id="err"></div>
-  <div class="hint">演示口令：2027（正式交付时换成她的生日）</div>
+  <div class="hint">演示口令：2027<br>正式交付时换成她的生日或你们的纪念日</div>
 </div>
 
-<main class="wrap hidden" id="main">
+<div id="cover" class="hidden">
   <div class="small">2027 · 跨年夜</div>
-  <h1><span class="name" id="toName">最想见的人</span><br>新年快乐</h1>
-  <div class="count">
-    <div><b id="d">--</b><span>天</span></div>
-    <div><b id="h">--</b><span>时</span></div>
-    <div><b id="m">--</b><span>分</span></div>
-    <div><b id="s">--</b><span>秒</span></div>
+  <div class="envelope" id="envelope">
+    <div class="env-body"></div>
+    <div class="env-letter"><div class="to serif" id="coverTo">致 最想见的人</div><div class="from" id="coverFrom">—— 有人想你了</div></div>
+    <div class="env-flap"></div><div class="seal">♥</div>
   </div>
-  <div class="card" id="wish">这一年没能陪在你身边的话，<br>就让这场烟花替我先到。<br>2027，想见你，不止跨年夜。</div>
-  <button class="btn" onclick="burst(innerWidth/2,innerHeight*0.35)">点我放烟花</button>
-  <div class="hint">也可以点任意位置，烟花会在那里绽开</div>
-</main>
+  <div class="hint">点一下信封，拆开看看<br>这封信一共有六页，慢慢翻</div>
+</div>
+
+<div id="pages" class="hidden">
+  <!-- 第一章 -->
+  <section class="page" id="p1"><div class="inner">
+    <div class="chapter">第一章 · 星夜</div>
+    <h2 class="serif"><span class="name" id="toName">最想见的人</span><br>新年快乐</h2>
+    <div class="count">
+      <div class="glass"><b id="d">--</b><span>天</span></div>
+      <div class="glass"><b id="h">--</b><span>时</span></div>
+      <div class="glass"><b id="m">--</b><span>分</span></div>
+      <div class="glass"><b id="s">--</b><span>秒</span></div>
+    </div>
+    <div class="days" id="daysLine"></div>
+    <button class="btn" id="nameFwBtn">放一场写你名字的烟花</button>
+    <div class="hint">点任意位置，烟花会在那里绽开<br>翻到下一页，看看我们这一年</div>
+  </div></section>
+
+  <!-- 第二章 -->
+  <section class="page" id="p2"><div class="inner">
+    <div class="chapter">第二章 · 时光</div>
+    <h2 class="serif">我们这一年</h2>
+    <div class="timeline glass" id="timeline" style="padding:22px 22px 22px 48px"></div>
+    <div class="hint">雪地里的脚印，一步一步都是你</div>
+  </div></section>
+
+  <!-- 第三章 -->
+  <section class="page" id="p3"><div class="inner">
+    <div class="chapter">第三章 · 照片</div>
+    <h2 class="serif">想你的证据</h2>
+    <div class="polaroid" id="polaroid"><div class="photo" id="photoBox"></div><div class="cap serif" id="photoCap"></div></div>
+    <div class="dots" id="dots"></div>
+    <div class="hint">点照片翻下一张</div>
+  </div></section>
+
+  <!-- 第四章 -->
+  <section class="page" id="p4"><div class="inner">
+    <div class="chapter">第四章 · 心动</div>
+    <h2 class="serif">为什么想见你</h2>
+    <div class="cards" id="cards"></div>
+    <div class="hint" id="cardHint">点开三张卡，答案都在里面</div>
+  </div></section>
+
+  <!-- 第五章 -->
+  <section class="page" id="p5"><div class="inner">
+    <div class="chapter">第五章 · 情书</div>
+    <h2 class="serif">写给你的信</h2>
+    <div class="letter serif" id="letter"></div>
+    <div class="hint">慢慢读，我写了很久</div>
+  </div></section>
+
+  <!-- 第六章 -->
+  <section class="page" id="p6"><div class="inner">
+    <div class="chapter">终章 · 晨光</div>
+    <h2 class="serif">许个愿吧</h2>
+    <div class="wishbox glass">
+      <input id="wishInput" maxlength="30" placeholder="写下你的 2027 心愿">
+      <button class="btn" id="wishBtn">把心愿放进烟花里</button>
+      <div id="wishCard" class="serif hidden"></div>
+    </div>
+    <div class="ending serif">2027，想见你，不止跨年夜。</div>
+    <button class="btn" id="replayBtn">再看一遍</button>
+  </div></section>
+</div>
+
+<div id="nav" class="hidden">
+  <button id="prevBtn">‹</button>
+  <div id="navDots"></div>
+  <button id="nextBtn">›</button>
+</div>
 
 <script>
-// ===== 定制时只改这里 =====
+/* ================= 定制时只改这里 =================
+   每单交付：改名字、口令、日期、时光轴、照片、翻卡、信。
+   photos 填客户照片文件名（放 assets 文件夹，先压缩）；
+   assets 里的四张氛围图是自带素材，可留可换。 */
 const CONFIG = {
-  password: "2027",          // 口令
-  toName: "最想见的人",       // 对方名字
-  target: "2027-01-01T00:00:00+08:00"  // 倒计时目标
+  password: "2027",
+  toName: "最想见的人",
+  fromName: "想你的人",
+  target: "2027-01-01T00:00:00+08:00",
+  togetherSince: "2026-02-14",
+  timeline: [
+    {date:"2026 · 春", t:"第一次见面", d:"你笑着说你好，我在心里把这一幕存了档。"},
+    {date:"2026 · 夏", t:"一起躲过一场雨", d:"伞很小，肩膀湿了一半，心倒是满的。"},
+    {date:"2026 · 秋", t:"异地开始", d:"隔着屏幕说晚安，成了每天最准时的事。"},
+    {date:"2026 · 冬", t:"这封信", d:"没能陪你的零点，先让烟花替我到。"}
+  ],
+  photos: [
+    {src:"assets/bg-cafe.jpg", cap:"那家咖啡馆的靠窗位，还是我们的。"},
+    {src:"assets/bg-snow.jpg", cap:"你说下雪天要一起走，我先替你踩了脚印。"},
+    {src:"assets/bg-fireworks.jpg", cap:"去年跨年你不在，今年用这场烟花补上。"},
+    {src:"assets/bg-dawn.jpg", cap:"2027 的第一场日出，想和你一起看。"}
+  ],
+  reasons: ["你的笑，是我这一年最好的天气。","难过的时候，你的声音比什么都管用。","新的一年，想把“想见你”变成“见到你”。"],
+  letter: "这一年没能陪在你身边的话，就让这场烟花替我先到。\n\n你总说异地最难熬的是零点——别人都在拥抱，我们隔着屏幕说晚安。所以我把零点做成了这六页：第一页是烟花，最后一页是晨光，中间全是想你。\n\n2027 年，我想把“想见你”变成“见到你”。"
 };
-document.getElementById('toName').textContent = CONFIG.toName;
+/* ============================================== */
+const $=id=>document.getElementById(id);
+$("toName").textContent=CONFIG.toName;
+$("coverTo").textContent="致 "+CONFIG.toName;
+$("coverFrom").textContent="—— "+CONFIG.fromName;
+$("timeline").innerHTML=CONFIG.timeline.map(x=>'<div class="tl-item"><div class="date">'+x.date+'</div><div class="t serif">'+x.t+'</div><div class="d">'+x.d+'</div></div>').join("");
+$("cards").innerHTML=CONFIG.reasons.map((r,i)=>'<div class="flipcard"><div class="face front">♥<span>第'+["一","二","三"][i]+'张</span></div><div class="face back serif">'+r+'</div></div>').join("");
 
+/* 口令门 */
 function openGate(){
-  if(document.getElementById('pw').value.trim() === CONFIG.password){
-    document.getElementById('gate').classList.add('hidden');
-    document.getElementById('main').classList.remove('hidden');
-    for(let i=0;i<5;i++) setTimeout(()=>burst(innerWidth*(0.2+Math.random()*0.6), innerHeight*(0.2+Math.random()*0.3)), i*260);
-  } else {
-    document.getElementById('err').textContent = "口令不对，再想想我们的小秘密";
-  }
+  if($("pw").value.trim()===CONFIG.password){
+    $("gate").classList.add("hidden");$("cover").classList.remove("hidden");$("musicBtn").classList.remove("hidden");
+  }else{$("err").textContent="口令不对，再想想我们的小秘密";$("pw").classList.remove("shake");void $("pw").offsetWidth;$("pw").classList.add("shake");}
 }
-document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')openGate()});
+$("gateBtn").onclick=openGate;
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")openGate()});
 
+/* 信封 → 第一章 */
+let opened=false;
+$("envelope").onclick=()=>{
+  if(opened)return;opened=true;$("envelope").classList.add("open");startMusic();
+  setTimeout(()=>{
+    $("cover").classList.add("gone");$("pages").classList.remove("hidden");$("nav").classList.remove("hidden");
+    goPage(0);
+    for(let i=0;i<6;i++)setTimeout(()=>burst(innerWidth*(0.15+Math.random()*0.7),innerHeight*(0.15+Math.random()*0.3)),i*280);
+    setTimeout(nameFireworks,1900);
+  },1150);
+};
+
+/* 翻页 */
+const pages=[...document.querySelectorAll(".page")];let cur=-1;
+$("navDots").innerHTML=pages.map(()=>"<i></i>").join("");
+function goPage(n){
+  cur=Math.max(0,Math.min(pages.length-1,n));
+  pages.forEach((p,i)=>{p.classList.toggle("active",i===cur);p.classList.toggle("before",i<cur);});
+  [...$("navDots").children].forEach((d,i)=>d.classList.toggle("on",i===cur));
+  $("prevBtn").disabled=cur===0;$("nextBtn").disabled=cur===pages.length-1;
+  if(cur===4)typeLetter();
+  if(cur===5)for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(0.15+Math.random()*0.7),innerHeight*(0.12+Math.random()*0.3)),i*300);
+}
+$("prevBtn").onclick=()=>goPage(cur-1);
+$("nextBtn").onclick=()=>goPage(cur+1);
+$("replayBtn").onclick=()=>goPage(0);
+let tx0=null;
+addEventListener("touchstart",e=>tx0=e.touches[0].clientX,{passive:true});
+addEventListener("touchend",e=>{
+  if(tx0===null||$("pages").classList.contains("hidden"))return;
+  const dx=e.changedTouches[0].clientX-tx0;tx0=null;
+  if(Math.abs(dx)>56)goPage(cur+(dx<0?1:-1));
+},{passive:true});
+
+/* 倒计时 + 天数 */
 function tick(){
-  let diff = new Date(CONFIG.target) - new Date();
-  if(diff < 0) diff = 0;
-  const set=(id,v)=>document.getElementById(id).textContent=String(v).padStart(2,'0');
-  set('d',Math.floor(diff/864e5)); set('h',Math.floor(diff/36e5)%24);
-  set('m',Math.floor(diff/6e4)%60); set('s',Math.floor(diff/1e3)%60);
+  let diff=new Date(CONFIG.target)-new Date();if(diff<0)diff=0;
+  const set=(id,v)=>$(id).textContent=String(v).padStart(2,"0");
+  set("d",Math.floor(diff/864e5));set("h",Math.floor(diff/36e5)%24);set("m",Math.floor(diff/6e4)%60);set("s",Math.floor(diff/1e3)%60);
 }
-tick(); setInterval(tick,1000);
+tick();setInterval(tick,1000);
+if(CONFIG.togetherSince){
+  const days=Math.floor((Date.now()-new Date(CONFIG.togetherSince+"T00:00:00+08:00"))/864e5)+1;
+  $("daysLine").innerHTML="这是我们在一起的第 <b>"+days+"</b> 天";
+}
 
-// 烟花
-const cv=document.getElementById('sky'), ctx=cv.getContext('2d');
-let parts=[], stars=[];
-function resize(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-  stars=Array.from({length:110},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight*0.8,r:Math.random()*1.3+0.3,a:Math.random()*0.7+0.2}));}
-resize(); addEventListener('resize',resize);
-const COLORS=['#ffb7c9','#ffd9a0','#a8c8ff','#c3f0ca','#e3b8ff','#fff3b0'];
-function burst(x,y){
-  const c=COLORS[Math.floor(Math.random()*COLORS.length)];
-  for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,v=Math.random()*4.6+1.2;
-    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c});}
+/* 照片 */
+let pi=0;
+function showPhoto(){
+  const p=CONFIG.photos[pi];
+  $("photoBox").innerHTML='<img src="'+p.src+'" alt="">';
+  $("photoCap").textContent=p.cap;
+  $("dots").innerHTML=CONFIG.photos.map((_,i)=>'<i class="'+(i===pi?"on":"")+'"></i>').join("");
 }
-addEventListener('pointerdown',e=>{
-  if(!document.getElementById('gate').classList.contains('hidden'))return;
+showPhoto();
+$("polaroid").onclick=()=>{pi=(pi+1)%CONFIG.photos.length;$("polaroid").classList.toggle("flip");showPhoto();};
+
+/* 翻卡 */
+let flipped=0;
+document.querySelectorAll(".flipcard").forEach(c=>c.onclick=()=>{
+  if(c.classList.contains("flipped"))return;
+  c.classList.add("flipped");flipped++;
+  burst(innerWidth/2,innerHeight*0.42);
+  if(flipped===CONFIG.reasons.length)$("cardHint").textContent="三张都翻开了——这就是全部答案";
+});
+
+/* 情书打字机 */
+let typed=false;
+function typeLetter(){
+  if(typed)return;typed=true;
+  const el=$("letter"),text=CONFIG.letter;let i=0;
+  const timer=setInterval(()=>{
+    el.textContent=text.slice(0,++i);
+    if(i>=text.length){clearInterval(timer);const s=document.createElement("div");s.className="sign";s.textContent="—— "+CONFIG.fromName;el.appendChild(s);}
+  },50);
+}
+
+/* 许愿 */
+$("wishBtn").onclick=()=>{
+  const w=$("wishInput").value.trim();
+  if(!w){$("wishInput").placeholder="先写一句心愿嘛";return;}
+  const card=$("wishCard");
+  card.innerHTML="✨ "+CONFIG.toName+" 的 2027 心愿 ✨<br>「"+w.replace(/</g,"&lt;")+"」<br><span style='font-size:13px;color:#e6deff'>烟花替你记下了，截图保存这一刻吧</span>";
+  card.classList.remove("hidden");
+  for(let i=0;i<8;i++)setTimeout(()=>burst(innerWidth*(0.1+Math.random()*0.8),innerHeight*(0.12+Math.random()*0.35)),i*220);
+  setTimeout(nameFireworks,1500);
+};
+
+/* 音乐：原创八音盒旋律 */
+let audioCtx=null,musicTimer=null,musicOn=false;
+const MELODY=[523.25,659.25,783.99,1046.5,783.99,659.25,587.33,659.25,523.25,587.33,659.25,783.99,659.25,587.33,523.25,0];
+function note(f){if(!f)return;const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.15,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+1.4);
+  o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+1.5);}
+function startMusic(){if(musicOn)return;try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  let i=0;note(MELODY[0]);musicTimer=setInterval(()=>note(MELODY[++i%MELODY.length]),620);
+  musicOn=true;$("musicBtn").classList.add("playing");}catch(e){}}
+function stopMusic(){clearInterval(musicTimer);musicOn=false;$("musicBtn").classList.remove("playing");}
+$("musicBtn").onclick=e=>{e.stopPropagation();musicOn?stopMusic():startMusic();};
+
+/* 烟花 + 雪 + 星 */
+const cv=$("sky"),ctx=cv.getContext("2d");let parts=[],stars=[],snow=[];
+function resize(){
+  cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  stars=Array.from({length:110},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight*0.85,r:Math.random()*1.3+0.3,a:Math.random()*0.7+0.2,tw:Math.random()*6.28}));
+  snow=Array.from({length:60},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2.2+0.8,v:Math.random()*0.55+0.25,sw:Math.random()*6.28}));
+}
+resize();addEventListener("resize",resize);
+const COLORS=["#ffb7c9","#ffd9a0","#a8c8ff","#c3f0ca","#e3b8ff","#fff3b0"];
+function burst(x,y){const c=COLORS[Math.floor(Math.random()*COLORS.length)];
+  for(let i=0;i<78;i++){const a=Math.random()*Math.PI*2,v=Math.random()*4.8+1.2;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c,tx:null,ty:null});}}
+function nameFireworks(){
+  const lines=[CONFIG.toName,"2027"],off=document.createElement("canvas"),o=off.getContext("2d");
+  const W=innerWidth,H=Math.min(innerHeight*0.42,340);off.width=W;off.height=H;
+  o.fillStyle="#fff";o.textAlign="center";o.textBaseline="middle";
+  const fs=Math.min(W/(Math.max(...lines.map(l=>l.length))+1),92);
+  o.font="700 "+fs+"px 'PingFang SC','Microsoft YaHei',sans-serif";o.fillText(lines[0],W/2,H*0.32);
+  o.font="700 "+(fs*0.72)+"px 'PingFang SC',sans-serif";o.fillText(lines[1],W/2,H*0.74);
+  const data=o.getImageData(0,0,W,H).data,targets=[],step=Math.max(4,Math.floor(W/110));
+  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step)if(data[(y*W+x)*4+3]>128)targets.push({x,y:y+innerHeight*0.06});
+  targets.sort(()=>Math.random()-0.5);
+  targets.slice(0,900).forEach((t,i)=>parts.push({x:W/2,y:innerHeight*0.92,vx:(Math.random()-0.5)*3,vy:-Math.random()*3-3,life:1.6,c:COLORS[i%COLORS.length],tx:t.x,ty:t.y,hold:0}));
+}
+$("nameFwBtn").onclick=e=>{e.stopPropagation();nameFireworks();};
+addEventListener("pointerdown",e=>{
+  if($("pages").classList.contains("hidden"))return;
+  if(e.target.closest("button,input,.polaroid,.flipcard"))return;
   burst(e.clientX,e.clientY);
 });
+let frame=0;
 (function loop(){
-  ctx.clearRect(0,0,innerWidth,innerHeight);
-  for(const st of stars){ctx.globalAlpha=st.a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,7);ctx.fill();}
-  ctx.globalAlpha=1;
-  parts=parts.filter(p=>p.life>0);
-  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.045;p.vx*=0.985;p.life-=0.012;
-    ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,2,0,7);ctx.fill();}
-  ctx.globalAlpha=1;
-  requestAnimationFrame(loop);
+  frame++;ctx.clearRect(0,0,innerWidth,innerHeight);
+  const paper=cur===4;
+  if(!paper){
+    for(const st of stars){ctx.globalAlpha=st.a*(0.65+0.35*Math.sin(frame*0.03+st.tw));ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,7);ctx.fill();}
+    ctx.globalAlpha=0.7;ctx.fillStyle="#fff";
+    for(const s of snow){s.y+=s.v;s.x+=Math.sin(frame*0.012+s.sw)*0.35;if(s.y>innerHeight+4){s.y=-4;s.x=Math.random()*innerWidth;}ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();}
+  }
+  ctx.globalAlpha=1;parts=parts.filter(p=>p.life>0);
+  for(const p of parts){
+    if(p.tx!==null){p.x+=(p.tx-p.x)*0.055;p.y+=(p.ty-p.y)*0.055;
+      if(Math.abs(p.tx-p.x)<2&&Math.abs(p.ty-p.y)<2){p.hold++;if(p.hold>150)p.life-=0.016;}}
+    else{p.x+=p.vx;p.y+=p.vy;p.vy+=0.045;p.vx*=0.985;p.life-=0.011;}
+    ctx.globalAlpha=Math.max(Math.min(p.life,1),0);ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,1.9,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;requestAnimationFrame(loop);
 })();
 </script>
 </body>

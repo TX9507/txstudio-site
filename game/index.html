@@ -264,7 +264,9 @@
   .timer-num.danger{color:#e01e3c;animation:timerPulse .5s ease-in-out infinite alternate}
   @keyframes timerPulse{from{transform:scale(1)}to{transform:scale(1.18)}}
   #volWrap{position:absolute;right:14px;bottom:calc(max(env(safe-area-inset-bottom,0px),0px) + 64px);z-index:13;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.85);border-radius:999px;padding:8px 12px;font-size:15px}
-  #volSlider{width:92px;accent-color:#ff5d8f}
+  #volSlider{width:110px;height:28px;accent-color:#ff5d8f;touch-action:auto;cursor:pointer}
+  #nickInput{margin-top:18px;width:min(260px,80vw);text-align:center;font:inherit;font-size:17px;font-weight:800;color:#5b2a3d;padding:12px 16px;border:3px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(255,255,255,.92);outline:none;box-shadow:0 8px 20px rgba(80,30,120,.3)}
+  #nickInput:focus{border-color:#ff5d8f}
   #rankList{margin:14px 0 4px;text-align:left}
   #rankList h3{text-align:center;font-size:16px;letter-spacing:2px;margin-bottom:8px}
   .rank-row{display:flex;justify-content:space-between;padding:6px 12px;border-radius:10px;font-size:15px;font-weight:700}
@@ -345,6 +347,7 @@
       <div class="card sel" data-char="0"><img src="assets/bunny-pink.png" alt="奶糖"><b>奶糖</b><span>粉色双马尾 · 甜心派</span></div>
       <div class="card" data-char="1"><img src="assets/bunny-purple.png" alt="星紫"><b>星紫</b><span>紫黑哥特 · 星星发卡</span></div>
     </div>
+    <input id="nickInput" maxlength="8" placeholder="输入昵称（排行榜显示）" autocomplete="off">
     <button class="big-btn" id="startBtn">开始游戏</button>
     <div class="rules">按住蓄力，松手起跳 · 落中心连击翻倍<br>连击 3 次 +2 秒 · 掉下去 -3 秒 · 礼物盒 +5 分</div>
   </div>
@@ -449,9 +452,17 @@
   ];
   var sprites = POSE_FILES.map(function (set) {
     var o = {};
-    Object.keys(set).forEach(function (k) { o[k] = new Image(); o[k].src = set[k]; });
+    Object.keys(set).forEach(function (k) {
+      o[k] = new Image(); o[k].decoding = 'sync'; o[k].src = set[k];
+      if (o[k].decode) o[k].decode().catch(function () {});
+    });
     return o;
   });
+  function poseImg(set, name) {
+    var im = set[name];
+    if (im && im.complete && im.naturalWidth) return im;
+    return set.stand;
+  }
   var bgImg = new Image(); bgImg.src = 'assets/bg.jpg';
   try { best = +(localStorage.getItem('bunnyBest') || 0); } catch (e) {}
   var lastTickSec = 99;
@@ -491,11 +502,11 @@
     jumpDir = { x: sign * 0.866, y: -0.5 };
 
     var diff = clamp(score / 60, 0, 1);
-    var size = rand(56, 72) - diff * 10;
-    size = clamp(size, 46, 74);
-    var minDist = (cur.size + size) * 0.94 + 26;
-    var dist = rand(185, 285 + diff * 30);
-    dist = clamp(Math.max(dist, minDist), minDist, 322);
+    var size = rand(58, 74) - diff * 8;
+    size = clamp(size, 50, 74);
+    var minDist = (cur.size + size) * 0.9 + 30;
+    var dist = rand(175, 262 + diff * 26);
+    dist = clamp(Math.max(dist, minDist), minDist, 292);
 
     var roll = Math.random();
     var type, special = null;
@@ -507,7 +518,7 @@
       var types = ['gift', 'wardrobe', 'stage', 'candy'];
       type = types[Math.floor(Math.random() * types.length)];
     }
-    platforms.push(makePlatform(cur.x + jumpDir.x * dist, cur.y + jumpDir.y * dist, size, type, special));
+    platforms.push(makePlatform(player.x + jumpDir.x * dist, player.y + jumpDir.y * dist, size, type, special));
   }
 
   function reset() {
@@ -646,7 +657,7 @@
   bgmAudio.loop = true;
   bgmAudio.preload = 'auto';
   function syncBgm() {
-    bgmAudio.volume = muted ? 0 : volume * 0.85;
+    bgmAudio.volume = muted ? 0 : volume * (window.__duck ? 0.22 : 0.5);
     var danger = started && !menuOpen && state !== 'over' && timeLeft <= 10;
     bgmAudio.playbackRate = danger ? 1.12 : 1;
   }
@@ -665,6 +676,7 @@
   /* crowd cheer: noise swell + claps + whistles + fanfare */
   function playCheer() {
     ensureAudio();
+    duckBgm(2600);
     if (!audioCtx || muted) return;
     var t0 = audioCtx.currentTime + 0.05;
     if (!noiseBuf) bgmHat(t0, true);
@@ -672,8 +684,8 @@
     var f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1200; f.Q.value = 0.6;
     var g = audioCtx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.35);
-    g.gain.setValueAtTime(0.22, t0 + 1.1);
+    g.gain.exponentialRampToValueAtTime(0.55, t0 + 0.35);
+    g.gain.setValueAtTime(0.55, t0 + 1.1);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
     src.connect(f).connect(g).connect(masterGain);
     src.start(t0); src.stop(t0 + 2.5);
@@ -682,7 +694,7 @@
       var cs = audioCtx.createBufferSource(); cs.buffer = noiseBuf;
       var cf = audioCtx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 1800 + Math.random() * 800;
       var cg = audioCtx.createGain();
-      cg.gain.setValueAtTime(0.16, ct);
+      cg.gain.setValueAtTime(0.34, ct);
       cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.07);
       cs.connect(cf).connect(cg).connect(masterGain);
       cs.start(ct); cs.stop(ct + 0.1);
@@ -694,7 +706,7 @@
       osc.frequency.setValueAtTime(fq * 0.92, wt);
       osc.frequency.exponentialRampToValueAtTime(fq, wt + 0.12);
       og.gain.setValueAtTime(0.0001, wt);
-      og.gain.exponentialRampToValueAtTime(0.05, wt + 0.05);
+      og.gain.exponentialRampToValueAtTime(0.12, wt + 0.05);
       og.gain.exponentialRampToValueAtTime(0.0001, wt + 0.3);
       osc.connect(og).connect(masterGain);
       osc.start(wt); osc.stop(wt + 0.35);
@@ -704,11 +716,43 @@
     });
     tone(1319, 0.9, 'triangle', 0.14, null, 0.65);
   }
+  var menuTimer = null, menuStep = 0, menuNextT = 0;
+  var MENU_NOTES = [523,0,659,0,784,0,659,0, 880,0,784,0,659,0,587,0,
+                    523,0,659,0,784,0,1047,0, 988,0,784,0,659,0,0,0];
+  function menuSchedule() {
+    if (!audioCtx) return;
+    while (menuNextT < audioCtx.currentTime + 0.35) {
+      var f = MENU_NOTES[menuStep % MENU_NOTES.length];
+      if (f && !muted) bgmNote(f, menuNextT, 0.5, 0.07, 'sine');
+      menuStep++; menuNextT += 0.24;
+    }
+  }
+  function startMenuMusic() {
+    if (!menuOpen) return;
+    ensureAudio();
+    if (!audioCtx || menuTimer) return;
+    menuStep = 0; menuNextT = audioCtx.currentTime + 0.06;
+    menuTimer = setInterval(menuSchedule, 90);
+    menuSchedule();
+  }
+  function stopMenuMusic() {
+    if (menuTimer) { clearInterval(menuTimer); menuTimer = null; }
+  }
   window.__tick = function (sec) {
     tone(sec <= 3 ? 1320 : 990, 0.09, 'square', 0.05);
     if (sec <= 3) tone(660, 0.12, 'sine', 0.1, null, 0.02);
   };
+  function duckBgm(ms) {
+    window.__duck = true;
+    if (window.__syncBgm) window.__syncBgm();
+    clearTimeout(window.__duckT);
+    window.__duckT = setTimeout(function () {
+      window.__duck = false;
+      if (window.__syncBgm) window.__syncBgm();
+    }, ms || 450);
+  }
   function tone(freq, dur, type, vol, slideTo, delay) {
+    vol = (vol || 0.15) * 1.9;
     if (!audioCtx || muted) return;
     var t0 = audioCtx.currentTime + (delay || 0);
     var osc = audioCtx.createOscillator();
@@ -745,8 +789,8 @@
     }
   }
   var sfx = {
-    release: function () { tone(420 + power * 380, 0.22, 'sine', 0.12, 900 + power * 500); },
-    land: function () { tone(180, 0.14, 'sine', 0.18, 90); },
+    release: function () { duckBgm(520); tone(420 + power * 380, 0.22, 'sine', 0.16, 900 + power * 500); },
+    land: function () { duckBgm(420); tone(180, 0.16, 'sine', 0.24, 90); },
     edge: function () { tone(520, 0.3, 'triangle', 0.12, 380); tone(380, 0.3, 'triangle', 0.1, 520, 0.14); },
     perfect: function (c) {
       var base = 660 * Math.pow(1.122, Math.min(c - 1, 7));
@@ -909,6 +953,8 @@
     }
 
     score += pts + bonus;
+    player.x = lerp(player.x, next.x, 0.45);
+    player.y = lerp(player.y, next.y, 0.45);
     curIdx++;
     // prune old platforms, keep a few behind for looks
     while (curIdx > 4) { platforms.shift(); curIdx--; }
@@ -936,7 +982,8 @@
     document.getElementById('recordBadge').classList.toggle('show', isRecord && score > 0);
     var ranks = [];
     try { ranks = JSON.parse(localStorage.getItem('bunnyRanks') || '[]'); } catch (e) {}
-    var entry = { s: score, c: charIdx === 0 ? '奶糖' : '星紫', d: new Date().toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) };
+    var nick = ''; try { nick = localStorage.getItem('bunnyNick') || ''; } catch (e) {}
+    var entry = { s: score, c: (nick ? nick + ' · ' : '') + (charIdx === 0 ? '奶糖' : '星紫'), d: new Date().toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) };
     ranks.push(entry);
     ranks.sort(function (a, b) { return b.s - a.s; });
     ranks = ranks.slice(0, 10);
@@ -1359,17 +1406,17 @@
     }
 
     var set = sprites[charIdx];
-    var img = set.stand, pw = 92, ph = 128;
+    var img = poseImg(set, 'stand'), pw = 92, ph = 128;
     var sinkY = 0;
     if (state === 'charging' && power > 0.06) {
-      img = set.crouch;
+      img = poseImg(set, 'crouch');
       var depth = Math.min(1, power * 1.15);
       ph = 132 - depth * 10; pw = 96;
       sinkY = depth * 9;
     } else if (state === 'jumping' || state === 'falling') {
-      img = set.jump; pw = 98; ph = 134;
+      img = poseImg(set, 'jump'); pw = 98; ph = 134;
     } else if (player.squash > 0.35) {
-      img = set.crouch; pw = 96; ph = 124; sinkY = 5;
+      img = poseImg(set, 'crouch'); pw = 96; ph = 124; sinkY = 5;
     }
     ctx.save();
     ctx.globalAlpha = player.alpha;
@@ -1602,14 +1649,28 @@
       charIdx = +c.dataset.char;
     });
   });
+  var nickInput = document.getElementById('nickInput');
+  try { nickInput.value = localStorage.getItem('bunnyNick') || ''; } catch (e) {}
+  function saveNick() {
+    var v = nickInput.value.trim().slice(0, 8);
+    try { localStorage.setItem('bunnyNick', v); } catch (e) {}
+    return v;
+  }
+  nickInput.addEventListener('pointerdown', function (e) { e.stopPropagation(); startMenuMusic(); });
   var volSlider = document.getElementById('volSlider');
   volSlider.value = Math.round(volume * 100);
   volSlider.addEventListener('input', function () {
     volume = volSlider.value / 100;
     ensureAudio(); applyVolume(); startBgm();
   });
-  volSlider.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove'].forEach(function (ev) {
+    volSlider.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+    document.getElementById('volWrap').addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+  });
+  document.getElementById('menu').addEventListener('pointerdown', startMenuMusic);
   document.getElementById('startBtn').addEventListener('click', function () {
+    stopMenuMusic();
+    saveNick();
     startBgm();
     document.getElementById('menu').style.display = 'none';
     menuOpen = false; started = true;
@@ -1620,9 +1681,11 @@
     document.getElementById('menu').style.display = 'flex';
     menuOpen = true; started = false;
     reset();
+    startMenuMusic();
   });
   restartBtn.addEventListener('click', function () {
-    ensureAudio(); startBgm();
+    ensureAudio();
+    if (bgmAudio.paused) startBgm(); else syncBgm();
     reset();
   });
 
